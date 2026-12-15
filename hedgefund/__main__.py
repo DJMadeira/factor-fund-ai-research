@@ -61,6 +61,10 @@ def cmd_run(args) -> int:
         else:
             summary = run_once(cfg, market, llm, broker, journal, run_id, dry_run=args.dry_run)
         journal.finish_run(run_id, "ok", summary)
+        if cfg.strategy == "fund" and not args.dry_run:
+            from hedgefund.notify import notify_run
+
+            notify_run(cfg, journal, run_id, summary)
     except Exception as ex:
         journal.finish_run(run_id, f"error: {ex}", {})
         raise
@@ -151,6 +155,16 @@ def cmd_report(args) -> int:
     return 0
 
 
+def cmd_notify_test(args) -> int:
+    from hedgefund.notify import Message, send
+
+    load_config()                       # lädt die .env
+    ok = send(Message("Faktorfonds verbunden", "Ab jetzt meldet sich der Fonds bei wichtigen Ereignissen.",
+                      tags=["white_check_mark"]))
+    print("Testnachricht gesendet." if ok else "Nicht gesendet – steht NTFY_TOPIC in der .env?")
+    return 0 if ok else 1
+
+
 def cmd_seed(args) -> int:
     from pathlib import Path
 
@@ -175,6 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("path", help="Ordner von point-in-time-fcf-backtest")
     s.set_defaults(func=cmd_seed)
     sub.add_parser("check", help="Verbindungen testen").set_defaults(func=cmd_check)
+    sub.add_parser("notify-test", help="Testnachricht aufs Handy senden").set_defaults(func=cmd_notify_test)
     sub.add_parser("status", help="Depot und letzte Entscheidungen").set_defaults(func=cmd_status)
     sub.add_parser("report", help="Auswertung vs. Benchmark").set_defaults(func=cmd_report)
     args = ap.parse_args(argv)

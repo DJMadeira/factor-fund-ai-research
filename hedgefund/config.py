@@ -100,10 +100,18 @@ class FundConfig(BaseModel):
     data_max_age_days: int = 60
 
 
+class NotifyConfig(BaseModel):
+    """Push-Nachrichten aufs Handy (ntfy). Aktiv nur, wenn NTFY_TOPIC in der .env steht."""
+    enabled: bool = True
+    weekly_summary: bool = True         # freitags Wochenbericht (zugleich Lebenszeichen des Servers)
+    move_alert_pct: float = 0.03        # Depot-Veränderung seit dem letzten Lauf, ab der gewarnt wird
+
+
 class Config(BaseModel):
     mode: str = "paper"
     strategy: str = "fund"              # fund = regelbasierter Fonds | news = altes News-Experiment
     fund: FundConfig = FundConfig()
+    notify: NotifyConfig = NotifyConfig()
     universe: list[str] = []
     benchmark: str = "SPY"
     event_filter: EventFilterConfig = EventFilterConfig()

@@ -170,6 +170,7 @@ class FundRun:
             except BudgetExceeded as ex:
                 self.log(f"[Hinweis] KI-Limit erreicht ({ex}) – restliche Käufe ohne Memo.")
                 self.llm_stopped = True
+                self.summary["llm_limit"] = True
                 self.journal.log_research(self.run_id, s, sleeve, "unchecked", False, "kein Memo (KI-Limit)", "")
                 continue
             except Exception as ex:  # Research darf den Fonds nie anhalten

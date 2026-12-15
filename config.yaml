@@ -121,3 +121,9 @@ risk:
 paper_cost_bps: 15                # 0,15 % pro Trade
 
 journal_path: data/journal.sqlite
+
+# Push-Nachrichten aufs Handy über die App ntfy. Aktiv, sobald NTFY_TOPIC in der .env steht.
+notify:
+  enabled: true
+  weekly_summary: true           # freitags Wochenbericht, zugleich Lebenszeichen des Servers
+  move_alert_pct: 0.03           # Meldung, wenn sich das Depot seit dem letzten Lauf um mehr als 3 % bewegt

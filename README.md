@@ -103,6 +103,19 @@ bash deploy/setup_server.sh --cron     # täglicher Lauf Mo–Fr 16:30 deutscher
 
 Danach die Windows-Aufgabe deaktivieren, sonst laufen zwei Fonds auf demselben Konto.
 
+## Nachrichten aufs Handy
+
+Über die kostenlose App [ntfy](https://ntfy.sh) (Android/iPhone, ohne Konto):
+
+1. Langen Zufallsnamen erzeugen (`echo "fonds-$(openssl rand -hex 10)"`) und als `NTFY_TOPIC=...` in die `.env` eintragen.
+2. In der App *Thema abonnieren* und denselben Namen eingeben.
+3. Testen: `.venv/bin/python -m hedgefund notify-test`
+
+Gemeldet werden: Umbau, Trend-Wechsel, KI-Veto und KI-Warnsignale, fehlgeschlagene Orders, starke Bewegung
+(ab 3 %), großer Rückgang vom Höchststand, abgestürzter Lauf (Linux) und freitags ein Wochenbericht. An ruhigen
+Tagen kommt nichts. Bleibt der Wochenbericht aus, läuft der Server vermutlich nicht mehr. Die Nachrichten
+enthalten nur Prozentwerte und Kürzel, denn wer den Themennamen kennt, kann mitlesen.
+
 ## Wichtige Dateien
 
 | Datei | Inhalt |
@@ -111,6 +124,7 @@ Danach die Windows-Aufgabe deaktivieren, sonst laufen zwei Fonds auf demselben K
 | `hedgefund/fund/h2.py` | Kern-Regeln (aus dem Backtest übernommen) |
 | `hedgefund/fund/portfolio.py` | Trend-Regel, Themen-Auswahl, Zielgewichte, Orders |
 | `hedgefund/fund/research.py` | Research-Agent und Veto-Regel |
+| `hedgefund/notify.py` | Nachrichten aufs Handy |
 | `hedgefund/fund/runner.py` | Was an welchem Tag passiert |
 | `data/journal.sqlite` | Ziele, Orders, Memos, Depotstand (Tabellen `fund_targets`, `research`, `orders`, `equity`) |
 
