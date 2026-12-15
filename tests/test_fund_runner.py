@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
 
+from hedgefund.agents.llm import BudgetExceeded
 from hedgefund.broker import SimBroker
 from hedgefund.config import Config
 from hedgefund.fund.research import ResearchOutput, evidence_ok
@@ -50,6 +51,9 @@ class FakeData:
 
     def news(self, symbol):
         return self.news_by.get(symbol, [])
+
+    def names_for(self, symbols):
+        return {s: f"Firma {s}" for s in symbols}
 
     def names(self, m):
         return {t: f"Firma {t}" for t in m}
@@ -148,3 +152,55 @@ def test_market_closed_no_orders():
     broker = SimBroker(cash=100_000, market_open=False)
     s = run(cfg, data, broker, j, date(2026, 12, 11))
     assert s["status"] == "market_closed" and not j.query("SELECT * FROM orders")
+
+
+class LimitLLM(FakeResearchLLM):
+    """Erlaubt nur eine feste Zahl an Aufrufen, danach Abo-Limit."""
+    def __init__(self, allowed, **kw):
+        super().__init__(**kw)
+        self.allowed = allowed
+
+    def structured(self, *a):
+        if self.calls >= self.allowed:
+            raise BudgetExceeded("Limit")
+        return super().structured(*a)
+
+
+def _open(j):
+    return [s for s, r in j.latest_research().items() if r["red_flag"] in ("unchecked", "error")]
+
+
+def test_missing_memos_are_caught_up_in_portions_without_trading():
+    cfg, data, j = make_cfg(), FakeData(), Journal(":memory:")
+    cfg.fund.research.catchup_per_run = 4
+    broker = SimBroker(cash=100_000, cost_bps=0)
+    run(cfg, data, broker, j, date(2026, 12, 11), LimitLLM(1))
+    assert len(_open(j)) == 9
+    data.news_by["S02"] = [NewsItem("Acme agrees to be acquired by MegaCorp for $50 per share", "Deal closes Q1",
+                                    datetime.now(timezone.utc) - timedelta(days=2), "test")]
+    n_orders = len(j.query("SELECT * FROM orders"))
+    flag = ("S02", "agrees to be acquired by MegaCorp for $50 per share")
+    s = run(cfg, data, broker, j, date(2026, 12, 14), FakeResearchLLM(*flag))
+    assert len(_open(j)) == 5 and s["warnings"] == ["S02"] and s["vetoes"] == []
+    assert j.latest_research()["S02"]["summary"].startswith("WARNUNG")
+    run(cfg, data, broker, j, date(2026, 12, 15), LimitLLM(2))           # Limit mitten im Nachholen
+    assert len(_open(j)) == 3
+    run(cfg, data, broker, j, date(2026, 12, 16), FakeResearchLLM())
+    last = FakeResearchLLM()
+    run(cfg, data, broker, j, date(2026, 12, 17), last)
+    assert _open(j) == [] and last.calls == 0
+    assert "S02" in broker.get_portfolio().positions and len(j.query("SELECT * FROM orders")) == n_orders
+
+
+def test_catchup_error_moves_symbol_to_the_back_and_run_survives():
+    cfg, data, j = make_cfg(), FakeData(), Journal(":memory:")
+    cfg.fund.research.catchup_per_run = 1
+    broker = SimBroker(cash=100_000, cost_bps=0)
+    run(cfg, data, broker, j, date(2026, 12, 11), LimitLLM(0))
+
+    class Broken(FakeResearchLLM):
+        def structured(self, *a):
+            raise RuntimeError("kaputt")
+    assert run(cfg, data, broker, j, date(2026, 12, 14), Broken())["action"] == "none"
+    run(cfg, data, broker, j, date(2026, 12, 15), FakeResearchLLM())
+    assert j.latest_research()["S00"]["red_flag"] == "error" and j.latest_research()["S01"]["red_flag"] == "none"

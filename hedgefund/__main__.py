@@ -124,6 +124,12 @@ def cmd_status(args) -> int:
         themes = dict(journal.get_state("themes", []))
         print(f"Fonds: letzter Umbau {journal.get_state('last_full', '-')}, Trend {journal.get_state('regime', '-')}"
               f" | Kern {len(core & set(p.positions))}/{len(core)} gehalten, Themen {', '.join(themes) or '-'}")
+        latest = {s: r for s, r in journal.latest_research().items() if s in p.positions}
+        missing = sum(r["red_flag"] in ("unchecked", "error") for r in latest.values())
+        print(f"KI-Prüfung: {len(latest) - missing} gehaltene Aktien geprüft, {missing} noch offen")
+        for s, r in latest.items():
+            if r["summary"].startswith("WARNUNG"):
+                print(f"  [WARNUNG] {s}: {r['red_flag']} – {r['summary'][:160]}")
         print("\nLetzte Research-Memos:")
         for r in journal.query("SELECT ts, symbol, red_flag, veto, summary FROM research ORDER BY id DESC LIMIT 8"):
             print(f"  {r['ts'][:10]} {r['symbol']:6} {'VETO ' if r['veto'] else ''}{r['red_flag']:12} {r['summary'][:80]}")

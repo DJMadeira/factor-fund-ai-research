@@ -4,7 +4,8 @@ Was an welchem Tag passiert:
 * erster Lauf (noch kein Kern) und halbjährlich ab dem 1. April und 1. Oktober: kompletter Umbau
   (Kern H2 neu bestimmen, Themen-Satellit neu, Research-Memos für neue Käufe, alles auf Zielgewicht)
 * erster Lauf jedes Monats: Trend-Regel prüfen; dreht sie, wird die Trend-Schicht getauscht (URTH <-> SGOV)
-* jeder Lauf: Depotstand ins Journal; freies Cash über 3 % (z. B. nach einer Übernahme) -> Trend-Schicht
+* jeder Lauf: Depotstand ins Journal; freies Cash über 3 % (z. B. nach einer Übernahme) -> Trend-Schicht;
+  ausgefallene KI-Prüfungen gehaltener Aktien in kleinen Portionen nachholen (nur Warnung, kein Verkauf)
 """
 from __future__ import annotations
 
@@ -88,6 +89,11 @@ class FundRun:
         if not self.dry_run:
             j.set_state("regime", new_regime)
             j.set_state("trend_month", month_key)
+            if not need_full:
+                try:
+                    self.catch_up_research(set(p.positions))
+                except Exception as ex:  # Nachholen darf den Lauf nie scheitern lassen
+                    self.log(f"[Hinweis] Nachholen der KI-Prüfungen fehlgeschlagen: {ex}")
         self.summary["regime"] = new_regime
         return self.summary
 
@@ -180,6 +186,42 @@ class FundRun:
                 self.summary["vetoes"].append(s)
                 self.log(f"  Veto {s}: {o.red_flag} – „{o.red_flag_evidence[:120]}“")
         return vetoed
+
+    def catch_up_research(self, held: set[str]) -> None:
+        """Holt Memos nach, die beim Kauf ausgefallen sind (KI-Limit, Fehler). Verkauft nie, warnt nur."""
+        rc, j = self.fc.research, self.journal
+        if not self.research_on or rc.catchup_per_run <= 0:
+            return
+        open_ = [s for s, r in sorted(j.latest_research().items(), key=lambda x: x[1]["id"])
+                 if s in held and r["red_flag"] in ("unchecked", "error")]
+        if not open_:
+            return
+        sleeves = {s: r["sleeve"] for s, r in j.latest_research().items()}
+        todo = open_[:rc.catchup_per_run]
+        names = self.data.names_for(todo)
+        done = 0
+        for s in todo:
+            try:
+                memo = research_memo(self.llm, rc.model, rc.effort, s, names.get(s, ""), "", {},
+                                     self.data.news(s), True)
+            except BudgetExceeded as ex:
+                self.log(f"[Hinweis] KI-Limit erreicht ({ex}) – Nachholen geht beim nächsten Lauf weiter.")
+                break
+            except Exception as ex:  # ans Ende der Warteschlange, damit andere Aktien drankommen
+                self.log(f"[Hinweis] Research {s} fehlgeschlagen: {ex}")
+                j.log_research(self.run_id, s, sleeves[s], "error", False, str(ex)[:300], "")
+                continue
+            o = memo.output
+            text = o.summary if o else memo.note
+            if memo.veto:  # gleiche Beleg-Regel wie beim Kauf; die Aktie bleibt trotzdem im Depot
+                text = f"WARNUNG (gehalten): {o.red_flag_evidence} | {text}"
+                self.summary.setdefault("warnings", []).append(s)
+                self.log(f"  [WARNUNG] {s}: {o.red_flag} – „{o.red_flag_evidence[:120]}“ (kein automatischer Verkauf)")
+            j.log_research(self.run_id, s, sleeves[s], o.red_flag if o else "none", False, text,
+                           o.model_dump_json() if o else "")
+            done += 1
+        self.summary["memos"] += done
+        self.log(f"KI-Prüfungen nachgeholt: {done}, noch offen: {len(open_) - done}")
 
     # ------------------------------------------------------------ Trend-Tausch und Cash
     def swap_trend(self, p, trend_asset: str) -> None:

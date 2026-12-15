@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from hedgefund.config import ROOT
 from hedgefund.fund.prices import AlpacaPrices
-from hedgefund.fund.sec_data import SecStore
+from hedgefund.fund.sec_data import SecStore, norm
 from hedgefund.fund.signals import build_signals
 from hedgefund.fund.universe import current_members
 
@@ -45,6 +45,10 @@ class LiveFundData:
 
     def news(self, symbol: str) -> list:
         return self.market.news([symbol], lookback_hours=24 * 30, limit=50).get(symbol, [])
+
+    def names_for(self, symbols: list[str]) -> dict[str, str]:
+        tmap = self.store.ticker_map()
+        return self.names({s: tmap[norm(s)] for s in symbols if norm(s) in tmap})
 
     def names(self, ticker_to_cik: dict[str, int]) -> dict[str, str]:
         n = self.store.names(list(ticker_to_cik.values()))

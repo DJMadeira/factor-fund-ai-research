@@ -33,7 +33,7 @@ wird im Code erkannt und ignoriert. Dann rückt nach den Regeln die nächstbeste
 - KI-Agent mit strukturierter Ausgabe und Schutz gegen Prompt-Injection aus News-Texten
 - vollautomatischer Betrieb (Windows-Aufgabe, Raspberry Pi oder Linux-Server)
 - jede Order, jedes Ziel und jedes Memo im SQLite-Journal
-- 45 Tests
+- automatische Tests (pytest)
 
 ## Aufbau
 
@@ -123,5 +123,7 @@ Nicht gleichzeitig mit dem Fonds im selben Konto laufen lassen.
 - Kein Kredit: Käufe werden auf das vorhandene Cash gekürzt; keine Leerverkäufe, keine Hebel.
 - Einzelaktie max. 6 %, Sektorgruppe max. 25 % des Kerns.
 - Die KI kann nichts kaufen, nur blockieren, und nur mit wörtlichem Beleg aus den Nachrichten.
-- KI-Limit pro Tag (`llm.max_daily_calls`); ist es erreicht, läuft der Fonds ohne Memos weiter.
+- KI-Limit pro Tag (`llm.max_daily_calls`); ist es erreicht, läuft der Fonds ohne Memos weiter. Die fehlenden
+  Prüfungen holt er an den nächsten Tagen nach (`research.catchup_per_run`). Bei einem belegten Warnsignal
+  warnt er dann nur, er verkauft nicht automatisch.
 - News-Texte gelten als nicht vertrauenswürdige Daten (Schutz gegen präparierte Artikel).

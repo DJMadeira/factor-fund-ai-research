@@ -185,5 +185,10 @@ class Journal:
             (run_id, _now(), symbol, sleeve, red_flag, int(veto), summary, payload))
         self.db.commit()
 
+    def latest_research(self) -> dict[str, sqlite3.Row]:
+        """Jüngster Research-Eintrag je Symbol."""
+        rows = self.query("SELECT * FROM research WHERE id IN (SELECT MAX(id) FROM research GROUP BY symbol)")
+        return {r["symbol"]: r for r in rows}
+
     def query(self, sql: str, params: tuple = ()) -> list[sqlite3.Row]:
         return self.db.execute(sql, params).fetchall()

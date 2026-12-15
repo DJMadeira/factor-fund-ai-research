@@ -76,6 +76,7 @@ class FundResearch(BaseModel):
     model: str = "claude-opus-5-5"
     effort: str = "low"
     max_memos_per_run: int = 60
+    catchup_per_run: int = 10
     veto_on_red_flag: bool = True
 
 
