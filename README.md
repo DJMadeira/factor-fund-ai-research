@@ -64,6 +64,28 @@ verworfen** (kein Faktor-Alpha, nach Steuern schlechter als der ETF QUAL). Diese
 Regeln vorwärts im Paper-Konto; ein Vorsprung gegenüber dem MSCI World ist nicht belegt und auch nicht
 das Ziel. Themenlisten sind auf den 11.12.2026 festgeschrieben (siehe `config.yaml`).
 
+## Backtest des Gesamtsystems (kurz)
+
+Die heutigen Regeln (Kern 70 % + Trend-Schicht 20 %, ohne Themen-Satellit, weil der sich rückwirkend
+nicht fair auswählen lässt) rückwirkend durchgespielt, **April 2012 bis November 2026**, in USD,
+mit 15 bp Handelskosten. Signal zum Monatsende, Handel am nächsten Tag. Steuer: deutsche Abgeltungsteuer
+26,375 % (FIFO, laufend bei jedem Gewinnverkauf), beim ETF mit 30 % Teilfreistellung und Verkauf am Ende.
+
+| | Rendite p. a. | Größter Verlust | Nach Steuern |
+|---|---|---|---|
+| **Fonds** | **12,0 %** | **−29 %** | **9,4 %** |
+| MSCI World (URTH) | 11,2 % | −34 % | 10,0 % |
+| S&P 500 (SPY) | 13,7 % | – | 12,4 % |
+
+- 2012–2018 klar vor dem MSCI World (10,9 % vs. 7,8 % p. a.), 2019–2026 dahinter (12,9 % vs. 14,1 %).
+- In Krisen weniger Verlust (2022: −12,7 % vs. −18,0 %).
+- Nach Steuern knapp hinter dem ETF: laufende Gewinnsteuern bremsen den Zinseszins, und Einzelaktien
+  haben keine Teilfreistellung.
+- Der Vorsprung vor Steuern ist statistisch **nicht gesichert** (t ≈ 0,4). Leichte Schönung durch
+  Survivorship-Bias (ca. 0,8 Prozentpunkte p. a.) ist möglich.
+
+Kurz: von der Rendite her etwa wie der Markt, mit etwas kleineren Verlusten in Krisen.
+
 ## Einrichtung (einmalig)
 
 1. **Alpaca-Paper-Konto**: https://app.alpaca.markets → *Paper Trading* → *API Keys*.
