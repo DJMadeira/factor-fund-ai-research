@@ -60,7 +60,7 @@ notiert; freies Cash über 3 % (z. B. nach einer Übernahme) wandert in die Tren
 
 Der Kern ist die Strategie H2 aus meinem separaten Backtest-Projekt `point-in-time-fcf-backtest` (Regeln vorab registriert).
 Dort lag H2 2012–2026 vor Steuern gleichauf mit dem S&P 500 und **wurde nach den eigenen Kriterien
-verworfen** (kein Faktor-Alpha, nach Steuern schlechter als der ETF QUAL). Dieser Fonds beobachtet die
+verworfen** (kein Faktor-Alpha, nach Steuern schlechter als der ETF QUAL). Diese Strategie beobachtet die
 Regeln vorwärts im Paper-Konto; ein Vorsprung gegenüber dem MSCI World ist nicht belegt und auch nicht
 das Ziel. Themenlisten sind auf den 11.12.2026 festgeschrieben (siehe `config.yaml`).
 
@@ -73,7 +73,7 @@ mit 15 bp Handelskosten. Signal zum Monatsende, Handel am nächsten Tag. Steuer:
 
 | | Rendite p. a. | Größter Verlust | Nach Steuern |
 |---|---|---|---|
-| **Fonds** | **12,0 %** | **−29 %** | **9,4 %** |
+| **Strategie** | **12,0 %** | **−29 %** | **9,4 %** |
 | MSCI World (URTH) | 11,2 % | −34 % | 10,0 % |
 | S&P 500 (SPY) | 13,7 % | – | 12,4 % |
 
@@ -100,7 +100,7 @@ Kurz: von der Rendite her etwa wie der Markt, mit etwas kleineren Verlusten in K
 ```powershell
 .\.venv\Scripts\python.exe -m hedgefund run --dry-run --no-research   # durchrechnen, keine Orders, keine KI
 .\.venv\Scripts\python.exe -m hedgefund run                           # echter Lauf aufs Paper-Konto
-.\.venv\Scripts\python.exe -m hedgefund status                        # Depot, Fonds-Stand, letzte Memos
+.\.venv\Scripts\python.exe -m hedgefund status                        # Depot, Stand der Strategie, letzte Memos
 .\.venv\Scripts\python.exe -m hedgefund report                        # Rendite vs. URTH/SPY/QUAL
 .\.venv\Scripts\python.exe -m pytest -q                               # Tests
 ```
@@ -115,7 +115,7 @@ Geht auf einem Linux-Server (z. B. Google Cloud e2-micro mit Debian 12, gratis) 
 Raspberry Pi 3+ mit Raspberry Pi OS Lite (64-bit). 1 GB RAM reicht.
 
 ```bash
-git clone https://github.com/Harrleyyy/factor-fund-ai-research.git && cd factor-fund-ai-research
+git clone https://github.com/DJMadeira/factor-fund-ai-research.git && cd factor-fund-ai-research
 cp .env.example .env && nano .env      # Alpaca-Keys und SEC_USER_AGENT eintragen
 bash deploy/setup_server.sh            # Python, Claude Code, Zeitzone, Swap (Pi: deploy/setup_pi.sh)
 claude setup-token                     # Token in .env als CLAUDE_CODE_OAUTH_TOKEN=... eintragen
@@ -123,7 +123,7 @@ claude setup-token                     # Token in .env als CLAUDE_CODE_OAUTH_TOK
 bash deploy/setup_server.sh --cron     # täglicher Lauf Mo–Fr 16:30 deutscher Zeit
 ```
 
-Danach die Windows-Aufgabe deaktivieren, sonst laufen zwei Fonds auf demselben Konto.
+Danach die Windows-Aufgabe deaktivieren, sonst laufen zwei Instanzen auf demselben Konto.
 
 ## Nachrichten aufs Handy
 
@@ -151,7 +151,7 @@ enthalten nur Prozentwerte und Kürzel, denn wer den Themennamen kennt, kann mit
 | `data/journal.sqlite` | Ziele, Orders, Memos, Depotstand (Tabellen `fund_targets`, `research`, `orders`, `equity`) |
 
 Das alte News-Experiment (KI entscheidet täglich) steckt noch im Code: `strategy: news` in `config.yaml`.
-Nicht gleichzeitig mit dem Fonds im selben Konto laufen lassen.
+Nicht gleichzeitig mit der Strategie im selben Konto laufen lassen.
 
 ## Sicherheitsnetze
 
@@ -159,7 +159,7 @@ Nicht gleichzeitig mit dem Fonds im selben Konto laufen lassen.
 - Kein Kredit: Käufe werden auf das vorhandene Cash gekürzt; keine Leerverkäufe, keine Hebel.
 - Einzelaktie max. 6 %, Sektorgruppe max. 25 % des Kerns.
 - Die KI kann nichts kaufen, nur blockieren, und nur mit wörtlichem Beleg aus den Nachrichten.
-- KI-Limit pro Tag (`llm.max_daily_calls`); ist es erreicht, läuft der Fonds ohne Memos weiter. Die fehlenden
-  Prüfungen holt er an den nächsten Tagen nach (`research.catchup_per_run`). Bei einem belegten Warnsignal
-  warnt er dann nur, er verkauft nicht automatisch.
+- KI-Limit pro Tag (`llm.max_daily_calls`); ist es erreicht, läuft die Strategie ohne Memos weiter. Die fehlenden
+  Prüfungen holt sie an den nächsten Tagen nach (`research.catchup_per_run`). Bei einem belegten Warnsignal
+  warnt sie dann nur, sie verkauft nicht automatisch.
 - News-Texte gelten als nicht vertrauenswürdige Daten (Schutz gegen präparierte Artikel).
