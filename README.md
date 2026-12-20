@@ -1,8 +1,8 @@
 # factor-fund-ai-research
 
-**Faktorfonds mit KI-Research (Paper-Trading)**
+**Anlagestrategie mit KI-Research (Paper-Trading)**
 
-Ein **regelbasierter Aktienfonds mit KI-Research**, der vollautomatisch über ein **Alpaca-Paper-Konto**
+Eine **regelbasierte Anlagestrategie mit KI-Research**, die vollautomatisch über ein **Alpaca-Paper-Konto**
 handelt, also mit Spielgeld statt echtem Geld.
 
 > **Kein Anlageprodukt und keine Anlageberatung.** Dies ist ein privates Lern- und Forschungsprojekt.
